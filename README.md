@@ -278,6 +278,8 @@ app:stop(5)         -- graceful: drain connections for 5 seconds
 <details>
 <summary><strong>CORS & Rate Limiting</strong></summary>
 
+CORS headers are off by default. Call `configure_cors` to enable them; `origin` defaults to `*` when omitted.
+
 ```lua
 mote.configure_cors({
     origin = "https://example.com",
