@@ -15,7 +15,7 @@ description = {
 }
 
 dependencies = {
-    "lua >= 5.1, < 5.5",
+    "lua >= 5.1, < 5.6",
     "luasocket >= 3.0",
     "lua-cjson >= 2.1",
     "lpeg >= 1.0",
