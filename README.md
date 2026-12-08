@@ -56,7 +56,7 @@ luarocks install mote
 ```
 
 > [!TIP]
-> Works with Lua 5.1–5.5. LuaJIT recommended for performance.
+> Works with Lua 5.1-5.5. LuaJIT recommended for performance.
 
 ## Quick Start
 
@@ -373,7 +373,7 @@ stylua .              # Format
 
 ## Examples
 
-- [ena-api](https://github.com/pgagnidze/ena-api) — Compile API for the Ena programming language
+- [ena-api](https://github.com/pgagnidze/ena-api): Compile API for the Ena programming language
 
 ## Credits
 
