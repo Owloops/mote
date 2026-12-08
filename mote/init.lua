@@ -20,6 +20,8 @@ mote.use = router.use
 mote.clear = router.clear
 
 mote.configure_cors = middleware.configure_cors
+mote.ratelimit_configure = middleware.ratelimit_configure
+mote.ratelimit_set_global = middleware.ratelimit_set_global
 mote.set_user_validator = middleware.set_user_validator
 mote.set_issuer_resolver = middleware.set_issuer_resolver
 
