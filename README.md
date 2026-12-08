@@ -27,7 +27,7 @@ Parameter extraction, method handlers.
 
 **Middleware**
 
-CORS, body parsing, JWT support.
+CORS, body parsing, rate limiting, JWT support.
 
 </td>
 </tr>
@@ -261,6 +261,7 @@ local app = mote.create({
     keep_alive_timeout = 5,
     keep_alive_max = 1000,
     max_concurrent = 10000,
+    ratelimit = true,
     reuseaddr = true,             -- allow binding to address in TIME_WAIT
     reuseport = true,             -- allow multiple processes to bind same port (not with pub/sub)
 })
@@ -277,7 +278,7 @@ app:stop(5)         -- graceful: drain connections for 5 seconds
 </details>
 
 <details>
-<summary><strong>CORS</strong></summary>
+<summary><strong>CORS & Rate Limiting</strong></summary>
 
 CORS headers are off by default. Call `configure_cors` to enable them; `origin` defaults to `*` when omitted.
 
@@ -287,16 +288,12 @@ mote.configure_cors({
     methods = "GET, POST",
     headers = "Content-Type, Authorization",
 })
+
+mote.ratelimit_configure({
+    ["/api/login"] = { max = 10, window = 60 },
+    ["*"] = { max = 100, window = 60 },
+})
 ```
-
-</details>
-
-<details>
-<summary><strong>Rate limiting</strong></summary>
-
-mote has no built-in rate limiter. Per-client limits are usually simplest to configure at the reverse proxy in front of it, for example with nginx's [`limit_req`](https://nginx.org/en/docs/http/ngx_http_limit_req_module.html), which sees each client's real address.
-
-For limits that depend on the application, such as attempts per account or quota per API key, check in the handler and call `ctx:throw(429)`.
 
 </details>
 
@@ -333,6 +330,9 @@ end)
 mote.set_issuer_resolver(function()
     return os.getenv("JWT_ISSUER")  -- dynamic issuer for validation
 end)
+
+-- Global rate limit override (0 disables rate limiting)
+mote.ratelimit_set_global(1000)
 
 -- Logging control
 local log = require("mote.log")
