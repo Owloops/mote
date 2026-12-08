@@ -45,4 +45,50 @@ describe("middleware", function()
             end)
         end)
     end)
+
+    describe("ratelimit", function()
+        local function buckets()
+            for i = 1, 10 do
+                local name, value = debug.getupvalue(middleware.ratelimit_reset, i)
+                if name == "buckets" then return value end
+            end
+        end
+
+        local function count()
+            local n = 0
+            for _ in pairs(buckets()) do
+                n = n + 1
+            end
+            return n
+        end
+
+        before_each(function()
+            middleware.ratelimit_reset()
+            middleware.ratelimit_configure(nil)
+            middleware.ratelimit_set_global(nil)
+        end)
+
+        it("allows requests up to the limit and rejects the next one", function()
+            middleware.ratelimit_configure({ ["*"] = { max = 2, window = 60 } })
+            assert.is_true(middleware.ratelimit_check("10.0.0.1", "/a"))
+            assert.is_true(middleware.ratelimit_check("10.0.0.1", "/a"))
+            assert.is_false(middleware.ratelimit_check("10.0.0.1", "/a"))
+            assert.is_true(middleware.ratelimit_check("10.0.0.2", "/a"))
+        end)
+
+        it("cleanup removes buckets idle for more than the stale window", function()
+            middleware.ratelimit_check("10.0.0.1", "/a")
+            for _, bucket in pairs(buckets()) do
+                bucket.last_refill = os.time() - 400
+            end
+            middleware.ratelimit_cleanup()
+            assert.are.equal(0, count())
+        end)
+
+        it("cleanup keeps buckets used recently", function()
+            middleware.ratelimit_check("10.0.0.1", "/a")
+            middleware.ratelimit_cleanup()
+            assert.are.equal(1, count())
+        end)
+    end)
 end)

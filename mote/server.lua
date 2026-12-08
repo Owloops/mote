@@ -96,6 +96,7 @@ local DEFAULT_KEEP_ALIVE_TIMEOUT = 5
 local DEFAULT_KEEP_ALIVE_MAX = 1000
 local DEFAULT_MAX_CONCURRENT = 10000
 local MAX_LINE_LENGTH = 8192
+local RATELIMIT_CLEANUP_INTERVAL = 60
 
 -- socket --
 
@@ -636,6 +637,7 @@ function server.create(config)
     local client_list = {}
     local coro_names = setmetatable({}, { __mode = "k" })
     local timers = timer_wheel.new()
+    local last_ratelimit_cleanup = socket.gettime()
 
     local function coro_name(c)
         return coro_names[c.coro] or tostring(c.coro)
@@ -823,6 +825,11 @@ function server.create(config)
         process_sse_clients()
 
         timers:tick()
+
+        if config.ratelimit ~= false and socket.gettime() - last_ratelimit_cleanup >= RATELIMIT_CLEANUP_INTERVAL then
+            middleware.ratelimit_cleanup()
+            last_ratelimit_cleanup = socket.gettime()
+        end
 
         if self._on_tick then pcall(self._on_tick) end
 
