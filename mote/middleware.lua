@@ -1,4 +1,4 @@
--- HTTP middleware (CORS, body parsing, rate limiting)
+-- HTTP middleware (CORS, body parsing, auth)
 
 local cjson = require("cjson")
 local jwt = require("mote.jwt")
@@ -112,85 +112,6 @@ function middleware.parse_body(body_raw, headers)
     if not ok then return nil, "invalid JSON: " .. tostring(data) end
 
     return data
-end
-
--- ratelimit --
-
-local buckets = {}
-local ratelimit_config = {}
-local global_limit = nil
-
-local DEFAULT_RATELIMIT = {
-    ["*"] = { max = 100, window = 60 },
-}
-
-local function get_bucket_key(ip, path)
-    return ip .. ":" .. path
-end
-
-local function get_config_for_path(path)
-    if global_limit then return { max = global_limit, window = 60 } end
-    if ratelimit_config[path] then return ratelimit_config[path] end
-    return ratelimit_config["*"] or DEFAULT_RATELIMIT["*"]
-end
-
-local function get_or_create_bucket(key, cfg)
-    local now = os.time()
-    local bucket = buckets[key]
-
-    if not bucket then
-        bucket = {
-            tokens = cfg.max,
-            last_refill = now,
-        }
-        buckets[key] = bucket
-    end
-
-    local elapsed = now - bucket.last_refill
-    if elapsed > 0 then
-        local refill_rate = cfg.max / cfg.window
-        local new_tokens = bucket.tokens + (elapsed * refill_rate)
-        bucket.tokens = math.min(cfg.max, new_tokens)
-        bucket.last_refill = now
-    end
-
-    return bucket
-end
-
-function middleware.ratelimit_configure(cfg)
-    ratelimit_config = cfg or DEFAULT_RATELIMIT
-end
-
-function middleware.ratelimit_set_global(limit)
-    global_limit = limit
-end
-
-function middleware.ratelimit_check(ip, path)
-    if global_limit == 0 then return true end
-
-    local cfg = get_config_for_path(path)
-    local key = get_bucket_key(ip, path)
-    local bucket = get_or_create_bucket(key, cfg)
-
-    if bucket.tokens >= 1 then
-        bucket.tokens = bucket.tokens - 1
-        return true
-    end
-
-    return false
-end
-
-function middleware.ratelimit_reset()
-    buckets = {}
-end
-
-function middleware.ratelimit_cleanup()
-    local now = os.time()
-    local stale_threshold = 300
-
-    for key, bucket in pairs(buckets) do
-        if now - bucket.last_refill > stale_threshold then buckets[key] = nil end
-    end
 end
 
 return middleware
