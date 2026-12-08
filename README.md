@@ -261,7 +261,7 @@ local app = mote.create({
     keep_alive_timeout = 5,
     keep_alive_max = 1000,
     max_concurrent = 10000,
-    ratelimit = true,
+    ratelimit = true,             -- per-client limits; disable behind a reverse proxy
     reuseaddr = true,             -- allow binding to address in TIME_WAIT
     reuseport = true,             -- allow multiple processes to bind same port (not with pub/sub)
 })
@@ -294,6 +294,10 @@ mote.ratelimit_configure({
     ["*"] = { max = 100, window = 60 },
 })
 ```
+
+Limits are per client address and path. Behind a reverse proxy every request reaches mote from the proxy's address, so the limiter would count all clients as one. Set `ratelimit = false` there and apply per-client limits at the proxy, for example with nginx's [`limit_req`](https://nginx.org/en/docs/http/ngx_http_limit_req_module.html).
+
+For limits that depend on the application, such as attempts per account or quota per API key, check in the handler and call `ctx:throw(429)`.
 
 </details>
 
