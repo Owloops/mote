@@ -245,6 +245,8 @@ end)
 broker.broadcast("messages", "new", { text = "Hello!" })
 ```
 
+The broker keeps its clients in memory inside one process. When several processes share a port with `reuseport`, a broadcast or `broker.send_to_client` reaches only clients connected to the same process. Run a single process for apps that use SSE and pub/sub.
+
 </details>
 
 <details>
@@ -260,7 +262,7 @@ local app = mote.create({
     keep_alive_max = 1000,
     max_concurrent = 10000,
     reuseaddr = true,             -- allow binding to address in TIME_WAIT
-    reuseport = true,             -- allow multiple processes to bind same port
+    reuseport = true,             -- allow multiple processes to bind same port (not with pub/sub)
 })
 
 app:on_tick(function()
