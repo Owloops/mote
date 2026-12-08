@@ -15,10 +15,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: leafo/gh-actions-lua@v10
+      - uses: leafo/gh-actions-lua@v13
         with:
+          # luacheck 1.2.0 crashes on the Lua 5.5 interpreter (for-loop
+          # variables are const in 5.5), so lint stays on 5.4
           luaVersion: "5.4"
-      - uses: leafo/gh-actions-luarocks@v4
+      - uses: leafo/gh-actions-luarocks@v6
       - run: luarocks install luacheck
       - run: luacheck .
       - uses: JohnnyMorganz/stylua-action@v4
@@ -31,10 +33,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: leafo/gh-actions-lua@v10
+      - uses: leafo/gh-actions-lua@v13
         with:
-          luaVersion: "5.4"
-      - uses: leafo/gh-actions-luarocks@v4
+          luaVersion: "5.5"
+      - uses: leafo/gh-actions-luarocks@v6
       - name: Install dependencies and build
         run: |
           luarocks install busted

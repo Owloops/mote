@@ -56,7 +56,7 @@ luarocks install mote
 ```
 
 > [!TIP]
-> Works with Lua 5.1–5.4. LuaJIT recommended for performance.
+> Works with Lua 5.1–5.5. LuaJIT recommended for performance.
 
 ## Quick Start
 
