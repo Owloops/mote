@@ -496,15 +496,6 @@ local function handle_request(wrapper, config)
         return true, keep_alive, nil
     end
 
-    if config.ratelimit ~= false and not middleware.ratelimit_check(wrapper.ip, path) then
-        local cors = middleware.cors_headers()
-        cors["Content-Type"] = "application/json"
-        cors["Retry-After"] = "60"
-        send_response(wrapper, 429, cors, middleware.encode_json({ error = "too many requests" }), keep_alive)
-        log.info("http", req.method .. " " .. path .. " 429")
-        return true, keep_alive, nil
-    end
-
     local body, parse_err, is_multipart = middleware.parse_body(body_raw, headers)
     if parse_err then
         local cors = middleware.cors_headers()
