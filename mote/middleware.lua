@@ -12,6 +12,8 @@ local middleware = {}
 
 -- cors --
 
+-- CORS is disabled until configure_cors is called
+local cors_enabled = false
 local cors_base = {
     ["Access-Control-Allow-Origin"] = "*",
     ["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS",
@@ -20,6 +22,7 @@ local cors_base = {
 
 function middleware.cors_headers(methods)
     local headers = {}
+    if not cors_enabled then return headers end
     for k, v in pairs(cors_base) do
         headers[k] = v
     end
@@ -28,6 +31,7 @@ function middleware.cors_headers(methods)
 end
 
 function middleware.configure_cors(config)
+    cors_enabled = true
     if config.origin then cors_base["Access-Control-Allow-Origin"] = config.origin end
     if config.methods then cors_base["Access-Control-Allow-Methods"] = config.methods end
     if config.headers then cors_base["Access-Control-Allow-Headers"] = config.headers end
