@@ -99,7 +99,7 @@ function middleware.parse_body(body_raw, headers)
     end
 
     if multipart.is_multipart(content_type) then
-        local boundary = multipart.get_boundary(content_type)
+        local boundary = multipart.get_boundary(ct)
         if not boundary then return nil, "missing boundary in multipart request" end
         local parts, err = multipart.parse(body_raw, boundary)
         if not parts then return nil, "failed to parse multipart: " .. (err or "unknown error") end

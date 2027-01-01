@@ -1,3 +1,5 @@
+local http = require("mote.parser.http")
+local middleware = require("mote.middleware")
 local multipart = require("mote.parser.multipart")
 
 describe("multipart", function()
@@ -71,5 +73,19 @@ describe("multipart", function()
         assert.is_true(multipart.is_file(file_part))
         assert.is_falsy(multipart.is_file(field_part))
         assert.is_falsy(multipart.is_file(nil))
+    end)
+
+    it("is parsed from the body of a request", function()
+        local headers = http.parse_headers("Content-Type: multipart/form-data; boundary=----TestBoundary")
+        local body = "------TestBoundary\r\n"
+            .. 'Content-Disposition: form-data; name="title"\r\n'
+            .. "\r\n"
+            .. "Hello World\r\n"
+            .. "------TestBoundary--\r\n"
+
+        local parts, err, is_multipart = middleware.parse_body(body, headers)
+        assert.is_nil(err)
+        assert.is_true(is_multipart)
+        assert.are.equal("Hello World", parts.title.data)
     end)
 end)
