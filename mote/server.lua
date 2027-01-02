@@ -478,6 +478,10 @@ local function handle_request(wrapper, config)
     end
 
     local headers, headers_err = parse_headers(wrapper)
+    if headers_err == "invalid header" then
+        send_response(wrapper, 400, {}, status_text[400], false)
+        return false, false, headers_err
+    end
     if headers_err then return false, false, headers_err end
 
     local keep_alive = should_keep_alive(req.version, headers, wrapper, config)
@@ -893,6 +897,7 @@ end
 server._should_keep_alive = should_keep_alive
 server._DEFAULT_KEEP_ALIVE_MAX = DEFAULT_KEEP_ALIVE_MAX
 server._ctx_methods = ctx_methods
+server._handle_request = handle_request
 server.status_text = status_text
 
 return server

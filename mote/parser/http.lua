@@ -173,7 +173,7 @@ local request_line =
 
 local header = Cg(field_name * P(":") * OWS * C((P(1) - core.CRLF) ^ 0)) * core.CRLF
 
-local headers_grammar = Cf(Ct("") * header ^ 0, function(t, k, v)
+local headers_grammar = Cf(Ct("") * header ^ 0 * -1, function(t, k, v)
     if k then
         t[k] = v
         if k == "content-type" then
@@ -198,11 +198,14 @@ function http.parse_request_line(line)
 end
 
 function http.parse_headers(header_block)
-    if not header_block then return {} end
+    if not header_block or header_block == "" then return {} end
     local input = header_block
     if not input:match("\r?\n$") then input = input .. "\r\n" end
     input = input:gsub("\r?\n", "\r\n")
-    return lpeg.match(headers_grammar, input) or {}
+    local headers = lpeg.match(headers_grammar, input)
+    -- handle_request matches this exact error
+    if not headers then return nil, "invalid header" end
+    return headers
 end
 
 function http.parse_path(full_path)

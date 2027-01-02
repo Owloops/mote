@@ -349,6 +349,34 @@ describe("server", function()
         end)
     end)
 
+    describe("handle_request", function()
+        local function make_wrapper(request)
+            local wrapper = {
+                read_buffer = request,
+                write_buffer = "",
+                request_count = 0,
+                sent = "",
+            }
+            wrapper.socket = {
+                send = function(_, data)
+                    wrapper.sent = wrapper.sent .. data
+                    return #data
+                end,
+            }
+            return wrapper
+        end
+
+        it("answers 400 and closes on malformed header", function()
+            local wrapper = make_wrapper("POST /echo HTTP/1.1\r\nBad Header: 1\r\nContent-Length: 5\r\n\r\nhello")
+            local ok, keep_alive, err = server._handle_request(wrapper, {})
+            assert.is_false(ok)
+            assert.is_false(keep_alive)
+            assert.are.equal("invalid header", err)
+            assert.matches("^HTTP/1.1 400 Bad Request\r\n", wrapper.sent)
+            assert.matches("\r\nConnection: close\r\n", wrapper.sent, 1, true)
+        end)
+    end)
+
     describe("keep-alive", function()
         local function make_wrapper(request_count)
             return { request_count = request_count or 0 }
