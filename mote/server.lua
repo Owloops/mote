@@ -243,6 +243,20 @@ local function read_body(wrapper, headers)
     return receive_bytes(wrapper, content_length)
 end
 
+local function format_headers(headers)
+    local lines = {}
+    for name, value in pairs(headers) do
+        if type(value) == "table" then
+            for _, item in ipairs(value) do
+                lines[#lines + 1] = name .. ": " .. item
+            end
+        else
+            lines[#lines + 1] = name .. ": " .. value
+        end
+    end
+    return concat(lines, "\r\n")
+end
+
 local function send_response(wrapper, status, headers, body, keep_alive)
     local response = "HTTP/1.1 " .. status .. " " .. (status_text[status] or "OK") .. "\r\n"
 
@@ -256,12 +270,7 @@ local function send_response(wrapper, status, headers, body, keep_alive)
         headers["Connection"] = "close"
     end
 
-    local header_lines = {}
-    for name, value in pairs(headers) do
-        header_lines[#header_lines + 1] = name .. ": " .. value
-    end
-
-    response = response .. concat(header_lines, "\r\n") .. "\r\n\r\n"
+    response = response .. format_headers(headers) .. "\r\n\r\n"
     if body then response = response .. body end
 
     return send_all(wrapper, response)
@@ -270,11 +279,7 @@ end
 local function send_sse_headers(wrapper, status, headers)
     headers["Connection"] = "keep-alive"
     local response = "HTTP/1.1 " .. status .. " " .. (status_text[status] or "OK") .. "\r\n"
-    local header_lines = {}
-    for name, value in pairs(headers) do
-        header_lines[#header_lines + 1] = name .. ": " .. value
-    end
-    response = response .. concat(header_lines, "\r\n") .. "\r\n\r\n"
+    response = response .. format_headers(headers) .. "\r\n\r\n"
     return send_all(wrapper, response)
 end
 
@@ -891,6 +896,7 @@ function server.sse(ctx, client)
 end
 
 server._should_keep_alive = should_keep_alive
+server._send_response = send_response
 server._DEFAULT_KEEP_ALIVE_MAX = DEFAULT_KEEP_ALIVE_MAX
 server._ctx_methods = ctx_methods
 server.status_text = status_text

@@ -166,6 +166,38 @@ describe("server", function()
         end)
     end)
 
+    describe("send_response", function()
+        local function send(headers)
+            local sent = ""
+            local wrapper = {
+                write_buffer = "",
+                socket = {
+                    send = function(_, data)
+                        sent = sent .. data
+                        return #data
+                    end,
+                },
+            }
+            server._send_response(wrapper, 200, headers, "ok", false)
+            return sent
+        end
+
+        it("sends a header with one value on one line", function()
+            local response = send({ ["Set-Cookie"] = "a=1" })
+            assert.matches("^HTTP/1.1 200 OK\r\n", response)
+            assert.matches("\r\nSet-Cookie: a=1\r\n", response, 1, true)
+            assert.matches("\r\n\r\nok$", response)
+        end)
+
+        it("sends one line per value of a repeated header", function()
+            local response = send({ ["Set-Cookie"] = { "a=1", "b=2; Path=/" } })
+            assert.matches("^HTTP/1.1 200 OK\r\n", response)
+            assert.matches("\r\nSet-Cookie: a=1\r\n", response, 1, true)
+            assert.matches("\r\nSet-Cookie: b=2; Path=/\r\n", response, 1, true)
+            assert.matches("\r\n\r\nok$", response)
+        end)
+    end)
+
     describe("ctx:throw", function()
         local function make_ctx()
             local ctx = {
